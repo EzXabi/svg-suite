@@ -1,7 +1,7 @@
 {
   "id": "svg-suite",
   "name": "SVG Suite",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "minAppVersion": "1.0.0",
   "description": "View and edit SVG files with pan and zoom, a live source editor with syntax highlighting, PNG export, background presets, and hover controls for SVGs embedded in notes.",
   "author": "ezxabi",
