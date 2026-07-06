@@ -1,6 +1,6 @@
 'use strict';
 
-const { Plugin, TextFileView, Modal, Notice, PluginSettingTab, Setting, setIcon } = require('obsidian');
+const { Plugin, TextFileView, Modal, Notice, PluginSettingTab, Setting, setIcon, WorkspaceLeaf } = require('obsidian');
 
 const VIEW_TYPE_SVG = 'svg-suite-view';
 const MIN_SCALE = 0.02;
@@ -837,23 +837,64 @@ class SVGSuitePlugin extends Plugin {
 
     // Obsidian claims .svg for its built-in image view, so a plain
     // registerExtensions call throws. Re-point the extension to this view and
-    // restore the previous mapping on unload. If the registry API is ever
-    // unavailable, fall back to swapping the view after the leaf opens.
+    // restore the previous mapping on unload.
     const tookOver = this._takeOverSvgExtension();
-    if (!tookOver) {
-      this.registerEvent(
-        this.app.workspace.on('active-leaf-change', (leaf) => {
-          if (!leaf || !leaf.view) return;
-          const file = leaf.view.file;
-          if (!file || file.extension !== 'svg') return;
-          if (leaf.view.getViewType() === VIEW_TYPE_SVG) return;
-          window.setTimeout(() => {
-            if (leaf.view.getViewType() === VIEW_TYPE_SVG) return;
-            leaf.setViewState({ type: VIEW_TYPE_SVG, state: { file: file.path } });
-          }, 0);
-        })
-      );
-    } else {
+
+    // The registry is only consulted when Obsidian builds a NEW view. When a
+    // file opens into an existing leaf, Obsidian first asks the current view
+    // canAcceptExtension() — the built-in image view accepts .svg, so opening
+    // an SVG while a PNG/JPG tab is active loads it into that image view and
+    // never hits the registry. Watch for SVGs landing in foreign views and
+    // swap them over; when the registry takeover failed this is also the only
+    // mechanism.
+    const swapToSvgView = (leaf) => {
+      if (!leaf || !leaf.view) return;
+      const file = leaf.view.file;
+      if (!file || file.extension !== 'svg') return;
+      if (leaf.view.getViewType() === VIEW_TYPE_SVG) return;
+      window.setTimeout(() => {
+        const f = leaf.view && leaf.view.file;
+        if (!f || f.extension !== 'svg') return;
+        if (leaf.view.getViewType() === VIEW_TYPE_SVG) return;
+        leaf.setViewState({ type: VIEW_TYPE_SVG, state: { file: f.path } });
+      }, 0);
+    };
+    this.registerEvent(this.app.workspace.on('active-leaf-change', swapToSvgView));
+    // active-leaf-change does not fire when a file is opened into the leaf
+    // that is already active (the PNG → SVG case), but file-open does.
+    this.registerEvent(this.app.workspace.on('file-open', (file) => {
+      if (!file || file.extension !== 'svg') return;
+      swapToSvgView(this.app.workspace.getMostRecentLeaf());
+    }));
+
+    if (tookOver) {
+      // The event-based swap above is a fallback and repaints visibly: the
+      // image view renders the SVG for a moment before being replaced. Cut
+      // that off at the source — while openFile runs on a leaf holding a
+      // foreign view (e.g. the image view, which accepts .svg), make that
+      // view report it cannot accept .svg. Obsidian then consults the
+      // registry and builds this view directly, with no intermediate render.
+      const origOpenFile = WorkspaceLeaf.prototype.openFile;
+      WorkspaceLeaf.prototype.openFile = function (file, openState) {
+        const view = this.view;
+        if (file && file.extension === 'svg' && view &&
+            view.getViewType() !== VIEW_TYPE_SVG &&
+            typeof view.canAcceptExtension === 'function') {
+          const origCan = view.canAcceptExtension;
+          view.canAcceptExtension = function (ext) {
+            return ext !== 'svg' && origCan.call(this, ext);
+          };
+          const restore = () => { view.canAcceptExtension = origCan; };
+          let out;
+          try { out = origOpenFile.call(this, file, openState); }
+          catch (e) { restore(); throw e; }
+          Promise.resolve(out).then(restore, restore);
+          return out;
+        }
+        return origOpenFile.call(this, file, openState);
+      };
+      this.register(() => { WorkspaceLeaf.prototype.openFile = origOpenFile; });
+
       // Convert SVG tabs that were already open before the plugin loaded.
       this.app.workspace.onLayoutReady(() => {
         this.app.workspace.getLeavesOfType('image').forEach((leaf) => {
