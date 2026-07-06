@@ -1,0 +1,373 @@
+/* =====================================================
+   SVG Suite for Obsidian
+   ===================================================== */
+
+.smv-hidden { display: none !important; }
+
+/* ── Root ────────────────────────────────────────── */
+.smv-root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  padding: 0;
+  background: var(--background-primary);
+}
+
+/* ── Toolbar ─────────────────────────────────────── */
+.smv-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 10px;
+  background: var(--background-secondary);
+  border-bottom: 1px solid var(--background-modifier-border);
+  flex-shrink: 0;
+  user-select: none;
+  min-height: 38px;
+}
+
+.smv-tg { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+.smv-tg--mid { flex: 1; padding-left: 12px; gap: 6px; min-width: 0; overflow: hidden; }
+.smv-tg--right { margin-left: auto; }
+
+.smv-sep {
+  width: 1px; height: 16px;
+  background: var(--background-modifier-border);
+  margin: 0 5px; flex-shrink: 0;
+}
+
+.smv-btn {
+  all: unset;
+  display: inline-flex; align-items: center; justify-content: center;
+  gap: 4px;
+  height: 26px; min-width: 26px; padding: 0 6px;
+  border-radius: var(--radius-s, 5px);
+  font-size: 12px; font-family: inherit;
+  color: var(--text-muted);
+  cursor: pointer; white-space: nowrap;
+  transition: background 0.1s ease, color 0.1s ease;
+}
+.smv-btn:hover { background: var(--background-modifier-hover); color: var(--text-normal); }
+.smv-btn:focus-visible {
+  box-shadow: 0 0 0 2px var(--background-modifier-border-focus);
+}
+.smv-btn--active { background: var(--interactive-accent) !important; color: var(--text-on-accent) !important; }
+.smv-btn svg { width: 15px; height: 15px; }
+.smv-btn-text { font-size: 11px; font-weight: 500; letter-spacing: 0.02em; }
+
+.smv-zoom-label {
+  font-size: 11px; color: var(--text-faint);
+  min-width: 42px; text-align: center;
+  font-variant-numeric: tabular-nums; letter-spacing: 0.01em;
+}
+.smv-coords-label {
+  font-size: 10px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.06em; color: var(--text-faint);
+}
+.smv-coords {
+  font-size: 11px; color: var(--text-faint);
+  font-variant-numeric: tabular-nums; min-width: 88px;
+  font-family: var(--font-monospace);
+}
+
+/* ── Body ────────────────────────────────────────── */
+.smv-body {
+  display: flex;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  position: relative;
+}
+
+/* ── Canvas ──────────────────────────────────────── */
+.smv-canvas {
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  cursor: default;
+  outline: none;
+}
+.smv-canvas:focus { outline: none; }
+.smv-canvas:focus-visible { box-shadow: inset 0 0 0 2px var(--background-modifier-border-focus); }
+.smv-canvas.smv-panning { cursor: pointer; }
+
+/* Background presets */
+.smv-canvas[data-bg="grid"] {
+  background-color: var(--background-primary);
+  background-image: radial-gradient(circle, var(--background-modifier-border-focus, rgba(130,130,130,0.35)) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.smv-canvas[data-bg="checkerboard"] {
+  background-color: var(--background-secondary);
+  background-image:
+    linear-gradient(45deg, var(--background-modifier-border) 25%, transparent 25%),
+    linear-gradient(-45deg, var(--background-modifier-border) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, var(--background-modifier-border) 75%),
+    linear-gradient(-45deg, transparent 75%, var(--background-modifier-border) 75%);
+  background-size: 20px 20px;
+  background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+}
+.smv-canvas[data-bg="dark"]  { background-color: #1a1a1a; background-image: none; }
+.smv-canvas[data-bg="light"] { background-color: #fafafa; background-image: none; }
+.smv-canvas[data-bg="transparent"] { background-color: var(--background-primary); background-image: none; }
+
+.smv-wrapper {
+  position: absolute; top: 0; left: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+  line-height: 0;
+}
+.smv-wrapper > svg {
+  display: block; overflow: visible;
+  max-width: none !important; max-height: none !important;
+}
+
+/* ── Error state ─────────────────────────────────── */
+.smv-error {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  pointer-events: none;
+  z-index: 2;
+}
+.smv-error-inner {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  max-width: 420px;
+  padding: 20px 26px;
+  border-radius: var(--radius-m, 8px);
+  border: 1px solid var(--background-modifier-error, var(--background-modifier-border));
+  background: var(--background-primary);
+  box-shadow: var(--shadow-s, 0 2px 8px rgba(0,0,0,0.15));
+  line-height: 1.4;
+}
+.smv-error-icon { color: var(--text-error); }
+.smv-error-icon svg { width: 22px; height: 22px; }
+.smv-error-text {
+  color: var(--text-error);
+  font-size: 12.5px;
+  text-align: center;
+  font-family: var(--font-monospace);
+  word-break: break-word;
+}
+
+/* ── Resize handle ───────────────────────────────── */
+.smv-resize-handle {
+  width: 5px;
+  flex: 0 0 5px;
+  background: transparent;
+  cursor: col-resize;
+  z-index: 1;
+  transition: background 0.15s;
+}
+.smv-resize-handle:hover, .smv-resize-handle--active {
+  background: var(--interactive-accent);
+  opacity: 0.5;
+}
+
+/* ── Code panel ──────────────────────────────────── */
+.smv-code {
+  width: 360px;
+  flex: 0 0 auto;
+  min-width: 200px;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--background-modifier-border);
+  background: var(--background-secondary);
+  overflow: hidden;
+}
+.smv-code--hidden {
+  width: 0 !important;
+  flex: 0 0 0 !important;
+  min-width: 0 !important;
+  border-left: none !important;
+  overflow: hidden;
+}
+
+.smv-code-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--background-modifier-border);
+  flex-shrink: 0; gap: 8px; min-width: 0;
+}
+.smv-code-labelwrap { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.smv-code-label {
+  font-size: 10px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--text-muted); white-space: nowrap;
+}
+.smv-dirty {
+  font-size: 9px;
+  color: var(--interactive-accent);
+  line-height: 1;
+}
+.smv-code-actions { display: flex; gap: 4px; flex-shrink: 0; }
+
+.smv-action-btn {
+  all: unset;
+  display: inline-flex; align-items: center;
+  padding: 2px 9px; border-radius: var(--radius-s, 4px);
+  font-size: 11px; font-family: inherit;
+  cursor: pointer;
+  border: 1px solid var(--background-modifier-border);
+  color: var(--text-muted); white-space: nowrap;
+  transition: background 0.1s, color 0.1s, box-shadow 0.15s;
+}
+.smv-action-btn:hover { background: var(--background-modifier-hover); color: var(--text-normal); }
+.smv-action-btn:focus-visible { box-shadow: 0 0 0 2px var(--background-modifier-border-focus); }
+.smv-action-btn--accent { background: var(--interactive-accent); color: var(--text-on-accent); border-color: transparent; }
+.smv-action-btn--accent:hover { background: var(--interactive-accent-hover, var(--interactive-accent)); color: var(--text-on-accent); }
+.smv-action-btn--pulse { box-shadow: 0 0 0 2px var(--interactive-accent); }
+
+/* ── Editor stack ────────────────────────────────── */
+.smv-editor-stack {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.smv-code-highlight,
+.smv-code-editor {
+  margin: 0;
+  padding: 14px;
+  border: 0;
+  border-radius: 0;
+  font-family: var(--font-monospace);
+  font-size: 12px;
+  line-height: 1.65;
+  tab-size: 2;
+  white-space: pre;
+  word-wrap: normal;
+  overflow: auto;
+  box-sizing: border-box;
+}
+
+.smv-code-highlight {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--background-primary);
+  color: var(--text-normal);
+  z-index: 0;
+}
+.smv-code-highlight code {
+  font: inherit;
+  white-space: pre;
+  background: transparent;
+  padding: 0;
+}
+
+.smv-code-editor {
+  position: absolute;
+  inset: 0;
+  resize: none;
+  outline: none;
+  box-shadow: none;
+  background: var(--background-primary);
+  color: var(--text-normal);
+  caret-color: var(--text-normal);
+  z-index: 1;
+  scrollbar-width: thin;
+}
+/* Obsidian styles textarea:hover/:focus with an opaque form-field background;
+   that would slide over the highlight layer and blank the panel. Pin every
+   interaction state. */
+.smv-code-editor:hover,
+.smv-code-editor:focus,
+.smv-code-editor:active {
+  background: var(--background-primary);
+  box-shadow: none;
+  border: 0;
+}
+.smv-code-editor--transparent,
+.smv-code-editor--transparent:hover,
+.smv-code-editor--transparent:focus,
+.smv-code-editor--transparent:active {
+  background: transparent !important;
+  color: transparent !important;
+  box-shadow: none !important;
+}
+.smv-code-editor::selection { background: var(--text-selection); }
+
+/* Syntax tokens */
+.tok-tag     { color: var(--color-red, #e06c75); }
+.tok-attr    { color: var(--color-orange, #d19a66); }
+.tok-value   { color: var(--color-green, #98c379); }
+.tok-punct   { color: var(--text-faint); }
+.tok-comment { color: var(--text-faint); font-style: italic; }
+
+/* ── Inline embed wrappers ───────────────────────── */
+.smv-embed-wrap {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  overflow: visible;
+  line-height: 0;
+}
+.smv-embed-wrap img {
+  display: block;
+  transform-origin: top left;
+  transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+  max-width: 100%;
+}
+
+.smv-embed-overlay {
+  position: absolute; top: 6px; right: 6px;
+  display: flex; gap: 3px;
+  opacity: 0; transition: opacity 0.15s;
+  pointer-events: none; z-index: 10;
+}
+.smv-embed-wrap:hover .smv-embed-overlay,
+.smv-embed-overlay:focus-within { opacity: 1; pointer-events: auto; }
+
+.smv-embed-btn {
+  all: unset;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px;
+  border-radius: var(--radius-s, 6px);
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  cursor: pointer; color: var(--text-muted);
+  transition: background 0.1s, color 0.1s;
+  backdrop-filter: blur(6px);
+}
+.smv-embed-btn svg { width: 13px; height: 13px; }
+.smv-embed-btn:hover { background: var(--interactive-accent); color: var(--text-on-accent); border-color: transparent; }
+.smv-embed-btn:focus-visible { box-shadow: 0 0 0 2px var(--background-modifier-border-focus); }
+
+.smv-embed-zoom-badge {
+  position: absolute; bottom: 6px; left: 6px;
+  font-size: 10px; font-variant-numeric: tabular-nums;
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-s, 4px); padding: 1px 6px;
+  color: var(--text-muted);
+  opacity: 0; transition: opacity 0.15s;
+  pointer-events: none; backdrop-filter: blur(6px);
+}
+.smv-embed-wrap:hover .smv-embed-zoom-badge { opacity: 1; }
+
+/* ── Modal ───────────────────────────────────────── */
+.smv-modal { width: min(92vw, 1100px) !important; height: 88vh !important; }
+.smv-modal .modal-content { padding: 0; display: flex; flex-direction: column; height: 100%; overflow: hidden; }
+.smv-modal-inner { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
+.smv-modal-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 16px; border-bottom: 1px solid var(--background-modifier-border);
+  flex-shrink: 0; gap: 12px;
+}
+.smv-modal-title { font-weight: 600; font-size: 14px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.smv-modal-toolbar {
+  display: flex; align-items: center; gap: 3px;
+  padding: 4px 10px; background: var(--background-secondary);
+  border-bottom: 1px solid var(--background-modifier-border); flex-shrink: 0;
+}
+.smv-modal-canvas { flex: 1; min-height: 0; }
+
+/* ── Fullscreen ──────────────────────────────────── */
+.smv-root:fullscreen { background: var(--background-primary); }
